@@ -1,0 +1,1289 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>MyTradeBot</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700;800&family=Orbitron:wght@700;900&display=swap');
+
+  :root {
+    --bg: #060610;
+    --surface: #0d0d1a;
+    --card: #111122;
+    --border: #1a1a35;
+    --gold: #f0b429;
+    --gold2: #ffd700;
+    --red: #ff3b3b;
+    --green: #00e87a;
+    --blue: #4fc3f7;
+    --purple: #a855f7;
+    --text: #e8e8f8;
+    --muted: #4a4a6a;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    padding-bottom: 80px;
+    background-image:
+      radial-gradient(ellipse at 10% 0%, rgba(168,85,247,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 100%, rgba(240,180,41,0.06) 0%, transparent 50%);
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #0d0d1a, #111130);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    background: linear-gradient(90deg, var(--gold), var(--gold2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    letter-spacing: 2px;
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 1px;
+  }
+
+  .live-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: livepulse 1.5s infinite;
+  }
+
+  .live-dot.offline { background: var(--red); animation: none; }
+
+  @keyframes livepulse {
+    0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(0,232,122,0.4); }
+    50% { opacity: 0.7; box-shadow: 0 0 0 4px rgba(0,232,122,0); }
+  }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 8px;
+  }
+
+  .tab {
+    flex: 1;
+    padding: 12px 4px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: 1px;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    text-transform: uppercase;
+  }
+
+  .tab.active {
+    color: var(--gold);
+    border-bottom-color: var(--gold);
+  }
+
+  /* Pages */
+  .page { display: none; padding: 12px; }
+  .page.active { display: block; }
+
+  /* Signal Card */
+  .signal-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    margin-bottom: 12px;
+    overflow: hidden;
+    transition: all 0.3s;
+    animation: slideIn 0.3s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .signal-card.new {
+    border-color: var(--gold);
+    box-shadow: 0 0 20px rgba(240,180,41,0.15);
+  }
+
+  .signal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 14px;
+    background: rgba(240,180,41,0.06);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .signal-pair {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--gold);
+  }
+
+  .signal-dir {
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 12px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+  }
+
+  .signal-dir.buy { background: rgba(0,232,122,0.15); color: var(--green); border: 1px solid rgba(0,232,122,0.3); }
+  .signal-dir.sell { background: rgba(255,59,59,0.15); color: var(--red); border: 1px solid rgba(255,59,59,0.3); }
+
+  .signal-body {
+    padding: 14px;
+  }
+
+  .signal-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .signal-item {
+    background: rgba(255,255,255,0.03);
+    border-radius: 8px;
+    padding: 8px;
+    text-align: center;
+  }
+
+  .signal-item label {
+    display: block;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 3px;
+  }
+
+  .signal-item span {
+    font-size: 14px;
+    font-weight: 700;
+  }
+
+  .entry-val { color: var(--blue); }
+  .sl-val { color: var(--red); }
+  .tp-val { color: var(--green); }
+
+  /* TP rows */
+  .tp-rows { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+
+  .tp-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(0,232,122,0.05);
+    border: 1px solid rgba(0,232,122,0.15);
+  }
+
+  .tp-row.disabled {
+    opacity: 0.4;
+    background: rgba(255,255,255,0.02);
+    border-color: var(--border);
+  }
+
+  .tp-label { font-size: 11px; color: var(--muted); }
+  .tp-price { font-size: 13px; font-weight: 700; color: var(--green); }
+  .tp-rr { font-size: 10px; color: var(--gold); }
+
+  .tp-toggle {
+    width: 36px; height: 20px;
+    background: var(--border);
+    border-radius: 10px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.2s;
+    border: none;
+    outline: none;
+  }
+
+  .tp-toggle.on { background: var(--green); }
+
+  .tp-toggle::after {
+    content: '';
+    position: absolute;
+    width: 14px; height: 14px;
+    background: white;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: left 0.2s;
+  }
+
+  .tp-toggle.on::after { left: 19px; }
+
+  /* Risk info */
+  .risk-info {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    background: rgba(240,180,41,0.06);
+    border-radius: 8px;
+    margin-bottom: 12px;
+    border: 1px solid rgba(240,180,41,0.15);
+  }
+
+  .risk-info-label { font-size: 10px; color: var(--muted); letter-spacing: 1px; }
+  .risk-info-val { font-size: 15px; font-weight: 800; color: var(--gold); }
+
+  /* Copy panel */
+  .copy-panel {
+    background: rgba(79,195,247,0.06);
+    border: 1px solid rgba(79,195,247,0.2);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+
+  .copy-title {
+    font-size: 10px;
+    color: var(--blue);
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+  }
+
+  .copy-rows { display: flex; flex-direction: column; gap: 5px; }
+
+  .copy-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0,0,0,0.3);
+    border-radius: 6px;
+    padding: 7px 10px;
+  }
+
+  .copy-label { font-size: 10px; color: var(--muted); min-width: 60px; }
+  .copy-val { font-size: 14px; font-weight: 700; color: var(--text); flex: 1; text-align: center; }
+
+  .copy-btn {
+    background: rgba(79,195,247,0.15);
+    border: 1px solid rgba(79,195,247,0.3);
+    color: var(--blue);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 5px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .copy-btn:active, .copy-btn.copied {
+    background: var(--green);
+    border-color: var(--green);
+    color: #000;
+  }
+
+  .copy-all-btn {
+    width: 100%;
+    background: rgba(79,195,247,0.1);
+    border: 1px solid rgba(79,195,247,0.25);
+    color: var(--blue);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 9px;
+    border-radius: 8px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    margin-top: 8px;
+    transition: all 0.2s;
+  }
+
+  .copy-all-btn:active { background: var(--blue); color: #000; }
+
+  /* MT5 steps */
+  .mt5-steps {
+    display: none;
+    background: rgba(0,232,122,0.05);
+    border: 1px solid rgba(0,232,122,0.2);
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+    animation: slideIn 0.3s ease;
+  }
+
+  .mt5-steps.show { display: block; }
+  .mt5-steps-title { font-size: 10px; color: var(--green); letter-spacing: 2px; margin-bottom: 10px; }
+
+  .mt5-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .step-num {
+    width: 20px; height: 20px;
+    background: var(--green);
+    color: #000;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  /* Action buttons */
+  .action-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .btn-open {
+    background: linear-gradient(135deg, #00b85a, #00e87a);
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+    box-shadow: 0 4px 15px rgba(0,232,122,0.3);
+  }
+
+  .btn-open:active { transform: scale(0.97); }
+
+  .btn-skip {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    cursor: pointer;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+
+  .btn-skip:active { border-color: var(--red); color: var(--red); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--muted);
+  }
+
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-text { font-size: 12px; letter-spacing: 1px; line-height: 1.8; }
+
+  /* Settings */
+  .settings-section {
+    margin-bottom: 16px;
+  }
+
+  .settings-title {
+    font-size: 10px;
+    color: var(--gold);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 8px;
+    padding-left: 4px;
+  }
+
+  .settings-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .settings-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .settings-row:last-child { border-bottom: none; }
+
+  .settings-row-label {
+    font-size: 11px;
+    color: var(--text);
+    letter-spacing: 0.5px;
+  }
+
+  .settings-row-sub {
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .settings-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--gold);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 10px;
+    width: 100px;
+    text-align: right;
+    outline: none;
+  }
+
+  .settings-input:focus { border-color: var(--gold); }
+
+  .toggle-switch {
+    width: 44px; height: 24px;
+    background: var(--border);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    border: none;
+    outline: none;
+    transition: background 0.2s;
+  }
+
+  .toggle-switch.on { background: var(--green); }
+  .toggle-switch::after {
+    content: '';
+    position: absolute;
+    width: 18px; height: 18px;
+    background: white;
+    border-radius: 50%;
+    top: 3px; left: 3px;
+    transition: left 0.2s;
+  }
+  .toggle-switch.on::after { left: 23px; }
+
+  /* History */
+  .history-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .history-pair { font-size: 14px; font-weight: 700; color: var(--text); }
+  .history-time { font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .history-result { font-size: 13px; font-weight: 700; }
+  .history-result.win { color: var(--green); }
+  .history-result.skip { color: var(--muted); }
+  .history-result.open { color: var(--gold); }
+
+  /* Bot status */
+  .bot-status-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 12px;
+    text-align: center;
+  }
+
+  .bot-icon { font-size: 40px; margin-bottom: 8px; }
+  .bot-status-text { font-size: 12px; color: var(--muted); line-height: 1.8; }
+
+  .btn-connect {
+    background: linear-gradient(135deg, var(--gold), var(--gold2));
+    color: #000;
+    border: none;
+    border-radius: 10px;
+    padding: 14px 24px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    letter-spacing: 1px;
+    margin-top: 14px;
+    width: 100%;
+    transition: all 0.2s;
+  }
+
+  .btn-connect:active { transform: scale(0.97); }
+
+  /* Notification popup */
+  .notif {
+    position: fixed;
+    top: 70px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--green);
+    color: #000;
+    font-weight: 700;
+    font-size: 12px;
+    padding: 10px 20px;
+    border-radius: 20px;
+    letter-spacing: 1px;
+    z-index: 999;
+    display: none;
+    white-space: nowrap;
+  }
+
+  .notif.show { display: block; animation: notifAnim 2.5s forwards; }
+  .notif.red { background: var(--red); color: white; }
+
+  @keyframes notifAnim {
+    0% { opacity: 0; top: 60px; }
+    15% { opacity: 1; top: 70px; }
+    75% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Bottom nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 12px;
+    z-index: 100;
+  }
+
+  .nav-item {
+    flex: 1;
+    text-align: center;
+    cursor: pointer;
+    padding: 4px;
+    transition: all 0.2s;
+  }
+
+  .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+  .nav-label { font-size: 9px; color: var(--muted); letter-spacing: 1px; }
+  .nav-item.active .nav-label { color: var(--gold); }
+
+  /* Lot badge */
+  .lot-badge {
+    display: inline-block;
+    background: rgba(79,195,247,0.15);
+    border: 1px solid rgba(79,195,247,0.3);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 12px;
+    color: var(--blue);
+    font-weight: 700;
+    margin-left: 8px;
+  }
+
+  .new-badge {
+    display: inline-block;
+    background: var(--gold);
+    color: #000;
+    font-size: 9px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    letter-spacing: 1px;
+    animation: newblink 1s infinite;
+  }
+
+  @keyframes newblink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <div class="logo">⚡ MYTRADE</div>
+  <div class="status-badge">
+    <div class="live-dot" id="liveDot"></div>
+    <span id="liveText">JONLI</span>
+  </div>
+</div>
+
+<!-- Notification -->
+<div class="notif" id="notif"></div>
+
+<!-- Pages -->
+<!-- SIGNALS PAGE -->
+<div class="page active" id="page-signals">
+
+  <!-- Active signal -->
+  <div id="signalContainer">
+    <div class="empty-state">
+      <div class="empty-icon">📡</div>
+      <div class="empty-text">
+        Signal kutilmoqda...<br>
+        Kanal: Sniper Entry<br>
+        <br>
+        <span style="color:var(--gold)">BOT ULANGAN ✓</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Demo signal button (for testing) -->
+  <div style="text-align:center; margin-top: 20px;">
+    <button onclick="loadDemoSignal()" style="background:transparent; border:1px dashed var(--border); color:var(--muted); padding:10px 20px; border-radius:8px; font-family:'JetBrains Mono',monospace; font-size:11px; cursor:pointer; letter-spacing:1px;">
+      🧪 DEMO SIGNAL (TEST)
+    </button>
+  </div>
+</div>
+
+<!-- HISTORY PAGE -->
+<div class="page" id="page-history">
+  <div id="historyList">
+    <div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <div class="empty-text">Hali savdo tarixi yo'q</div>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS PAGE -->
+<div class="page" id="page-settings">
+
+  <div class="settings-section">
+    <div class="settings-title">💰 Hisob Sozlamalari</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Hisob Hajmi ($)</div>
+          <div class="settings-row-sub">Prop yoki broker hisobi</div>
+        </div>
+        <input type="number" class="settings-input" id="set-balance" value="50000" onchange="saveSettings()">
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Risk (%)</div>
+          <div class="settings-row-sub">Har savdoda</div>
+        </div>
+        <input type="number" class="settings-input" id="set-risk" value="1" step="0.1" onchange="saveSettings()">
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Broker</div>
+          <div class="settings-row-sub">Prop yoki broker nomi</div>
+        </div>
+        <input type="text" class="settings-input" id="set-broker" value="FTMO" style="width:120px; text-align:right;" onchange="saveSettings()">
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">🎯 TP Sozlamalari</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">TP 1 (1:1)</div>
+          <div class="settings-row-sub">Birinchi profit maqsad</div>
+        </div>
+        <button class="toggle-switch on" id="tog-tp1" onclick="toggleSetting(this)"></button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">TP 2 (1:2)</div>
+          <div class="settings-row-sub">Ikkinchi profit maqsad</div>
+        </div>
+        <button class="toggle-switch on" id="tog-tp2" onclick="toggleSetting(this)"></button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">TP 3 (1:3)</div>
+          <div class="settings-row-sub">Uchinchi profit maqsad</div>
+        </div>
+        <button class="toggle-switch on" id="tog-tp3" onclick="toggleSetting(this)"></button>
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">🤖 Bot Sozlamalari</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Avtomatik ochish</div>
+          <div class="settings-row-sub">Signal kelganda tasdiqlasiz</div>
+        </div>
+        <button class="toggle-switch" id="tog-auto" onclick="toggleSetting(this)"></button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Bildirishnoma ovozi</div>
+          <div class="settings-row-sub">Signal kelganda signal</div>
+        </div>
+        <button class="toggle-switch on" id="tog-sound" onclick="toggleSetting(this)"></button>
+      </div>
+      <div class="settings-row">
+        <div>
+          <div class="settings-row-label">Kanal ID</div>
+          <div class="settings-row-sub">Telegram kanal</div>
+        </div>
+        <input type="text" class="settings-input" id="set-channel" value="-1002518594489" style="width:150px; font-size:10px;" onchange="saveSettings()">
+      </div>
+    </div>
+  </div>
+
+  <div class="settings-section">
+    <div class="settings-title">📊 Hisob Statistikasi</div>
+    <div class="settings-card">
+      <div class="settings-row">
+        <div class="settings-row-label">Jami signallar</div>
+        <span style="color:var(--text); font-weight:700;" id="stat-total">0</span>
+      </div>
+      <div class="settings-row">
+        <div class="settings-row-label">Ochilgan</div>
+        <span style="color:var(--green); font-weight:700;" id="stat-opened">0</span>
+      </div>
+      <div class="settings-row">
+        <div class="settings-row-label">O'tkazib yuborilgan</div>
+        <span style="color:var(--muted); font-weight:700;" id="stat-skipped">0</span>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Bottom Nav -->
+<div class="bottom-nav">
+  <div class="nav-item active" onclick="switchPage('signals', this)">
+    <span class="nav-icon">📡</span>
+    <div class="nav-label">SIGNAL</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('history', this)">
+    <span class="nav-icon">📋</span>
+    <div class="nav-label">TARIX</div>
+  </div>
+  <div class="nav-item" onclick="switchPage('settings', this)">
+    <span class="nav-icon">⚙️</span>
+    <div class="nav-label">SOZLAMA</div>
+  </div>
+</div>
+
+<script>
+  // ==========================================
+  // STATE
+  // ==========================================
+  let settings = {
+    balance: 50000,
+    risk: 1,
+    broker: 'FTMO',
+    channelId: '-1002518594489',
+    tp1: true, tp2: true, tp3: true,
+    auto: false, sound: true
+  };
+
+  let history = [];
+  let stats = { total: 0, opened: 0, skipped: 0 };
+  let currentSignal = null;
+
+  // ==========================================
+  // SIGNAL PARSER
+  // ==========================================
+  function parseSignal(text) {
+    // Format: "4565-- 4563  BUY" or "4642-- 4640  BUY"
+    const dirMatch = text.match(/(BUY|SELL)/i);
+    const direction = dirMatch ? dirMatch[1].toUpperCase() : null;
+    if (!direction) return null;
+
+    // Entry prices (two prices before BUY/SELL)
+    const priceMatches = text.match(/(\d{4,5}(?:\.\d+)?)/g);
+    if (!priceMatches || priceMatches.length < 2) return null;
+
+    const entry1 = parseFloat(priceMatches[0]);
+    const entry2 = parseFloat(priceMatches[1]);
+    const entry = ((entry1 + entry2) / 2).toFixed(1);
+
+    // SL
+    const slMatch = text.match(/SL[^\d]*(\d{4,5}(?:\.\d+)?)/i);
+    const sl = slMatch ? parseFloat(slMatch[1]) : null;
+    if (!sl) return null;
+
+    // Calculate pip distance
+    const pipDist = Math.abs(parseFloat(entry) - sl);
+
+    // TPs based on pip distance (1:1, 1:2, 1:3)
+    const tp1 = direction === 'BUY' 
+      ? (parseFloat(entry) + pipDist).toFixed(2) 
+      : (parseFloat(entry) - pipDist).toFixed(2);
+    const tp2 = direction === 'BUY' 
+      ? (parseFloat(entry) + pipDist * 2).toFixed(2) 
+      : (parseFloat(entry) - pipDist * 2).toFixed(2);
+    const tp3 = direction === 'BUY' 
+      ? (parseFloat(entry) + pipDist * 3).toFixed(2) 
+      : (parseFloat(entry) - pipDist * 3).toFixed(2);
+
+    // Detect instrument by price range
+    let instrument = 'XAUUSD';
+    const entryNum = parseFloat(entry);
+    if (entryNum > 30000 && entryNum < 50000) instrument = 'US30';
+    else if (entryNum > 15000 && entryNum < 25000) instrument = 'NAS100';
+    else if (entryNum > 3000 && entryNum < 10000) instrument = 'XAUUSD';
+    else if (entryNum < 3000) instrument = 'XAUUSD';
+
+    // Lot calculation
+    const riskAmt = settings.balance * (settings.risk / 100);
+    // XAUUSD: $1 per pip per 0.01 lot = $100 per pip per 1 lot
+    // NAS100/US30: $1 per pip per 0.01 lot
+    const pipValue = instrument === 'XAUUSD' ? 100 : 1;
+    const lot = (riskAmt / (pipDist * pipValue)).toFixed(2);
+
+    return { direction, entry, sl, tp1, tp2, tp3, instrument, lot, riskAmt, pipDist, raw: text };
+  }
+
+  // ==========================================
+  // RENDER SIGNAL
+  // ==========================================
+  function renderSignal(sig) {
+    currentSignal = sig;
+    stats.total++;
+    updateStats();
+
+    const tp1En = settings.tp1;
+    const tp2En = settings.tp2;
+    const tp3En = settings.tp3;
+
+    const html = `
+      <div class="signal-card new" id="activeSignal">
+        <div class="signal-header">
+          <div>
+            <div class="signal-pair">${sig.instrument}</div>
+            <div style="font-size:10px; color:var(--muted); margin-top:2px;">Entry: ${sig.entry1} — ${sig.entry2}</div>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span class="new-badge">YANGI</span>
+            <span class="signal-dir ${sig.direction.toLowerCase()}">${sig.direction}</span>
+          </div>
+        </div>
+
+        <div class="signal-body">
+          <div class="signal-grid">
+            <div class="signal-item">
+              <label>ENTRY</label>
+              <span class="entry-val">${sig.entry}</span>
+            </div>
+            <div class="signal-item">
+              <label>STOP LOSS</label>
+              <span class="sl-val">${sig.sl}</span>
+            </div>
+            <div class="signal-item">
+              <label>PIP MASOFA</label>
+              <span style="color:var(--purple)">${sig.pipDist.toFixed(1)}</span>
+            </div>
+          </div>
+
+          <div class="tp-rows">
+            <div class="tp-row ${tp1En ? '' : 'disabled'}" id="tp1row">
+              <div>
+                <div class="tp-label">TP 1</div>
+                <div class="tp-rr">Risk 1:1</div>
+              </div>
+              <div class="tp-price">${sig.tp1}</div>
+              <button class="tp-toggle ${tp1En ? 'on' : ''}" onclick="toggleTP(1, this)"></button>
+            </div>
+            <div class="tp-row ${tp2En ? '' : 'disabled'}" id="tp2row">
+              <div>
+                <div class="tp-label">TP 2</div>
+                <div class="tp-rr">Risk 1:2</div>
+              </div>
+              <div class="tp-price">${sig.tp2}</div>
+              <button class="tp-toggle ${tp2En ? 'on' : ''}" onclick="toggleTP(2, this)"></button>
+            </div>
+            <div class="tp-row ${tp3En ? '' : 'disabled'}" id="tp3row">
+              <div>
+                <div class="tp-label">TP 3</div>
+                <div class="tp-rr">Risk 1:3</div>
+              </div>
+              <div class="tp-price">${sig.tp3}</div>
+              <button class="tp-toggle ${tp3En ? 'on' : ''}" onclick="toggleTP(3, this)"></button>
+            </div>
+          </div>
+
+          <div class="risk-info">
+            <div>
+              <div class="risk-info-label">MAX YO'QOTISH</div>
+              <div style="font-size:10px; color:var(--muted)">Hisob: $${settings.balance.toLocaleString()}</div>
+            </div>
+            <div style="text-align:right">
+              <div class="risk-info-val">$${sig.riskAmt.toFixed(0)}</div>
+              <div style="font-size:10px; color:var(--muted)">${settings.risk}% risk</div>
+            </div>
+          </div>
+
+          <!-- COPY PANEL -->
+          <div class="copy-panel">
+            <div class="copy-title">📋 MT5 GA NUSXALASH</div>
+            <div class="copy-rows">
+              <div class="copy-row">
+                <span class="copy-label">JUFTLIK</span>
+                <span class="copy-val">${sig.instrument}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.instrument}', this)">COPY</button>
+              </div>
+              <div class="copy-row">
+                <span class="copy-label">YO'NAL</span>
+                <span class="copy-val" style="color:${sig.direction==='BUY'?'var(--green)':'var(--red)'}">${sig.direction}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.direction}', this)">COPY</button>
+              </div>
+              <div class="copy-row">
+                <span class="copy-label">LOT</span>
+                <span class="copy-val" style="color:var(--blue)">${sig.lot}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.lot}', this)">COPY</button>
+              </div>
+              <div class="copy-row">
+                <span class="copy-label">STOP LOSS</span>
+                <span class="copy-val" style="color:var(--red)">${sig.sl}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.sl}', this)">COPY</button>
+              </div>
+              <div class="copy-row">
+                <span class="copy-label">TP 1</span>
+                <span class="copy-val" style="color:var(--green)">${sig.tp1}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.tp1}', this)">COPY</button>
+              </div>
+              ${settings.tp2 ? `<div class="copy-row">
+                <span class="copy-label">TP 2</span>
+                <span class="copy-val" style="color:var(--green)">${sig.tp2}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.tp2}', this)">COPY</button>
+              </div>` : ''}
+              ${settings.tp3 ? `<div class="copy-row">
+                <span class="copy-label">TP 3</span>
+                <span class="copy-val" style="color:var(--green)">${sig.tp3}</span>
+                <button class="copy-btn" onclick="copyVal('${sig.tp3}', this)">COPY</button>
+              </div>` : ''}
+            </div>
+            <button class="copy-all-btn" onclick="copyAll(currentSignal)">📋 HAMMASINI NUSXALASH</button>
+          </div>
+
+          <!-- MT5 STEPS -->
+          <div class="mt5-steps" id="mt5Steps">
+            <div class="mt5-steps-title">✅ MT5 DA QANDAY KIRITISH</div>
+            <div class="mt5-step"><div class="step-num">1</div><div>MT5 ilovasini oching → Savdo bo'limi</div></div>
+            <div class="mt5-step"><div class="step-num">2</div><div><b>${sig.instrument}</b> ni toping va bosing</div></div>
+            <div class="mt5-step"><div class="step-num">3</div><div>"Yangi order" → <b>${sig.direction}</b> tanlang</div></div>
+            <div class="mt5-step"><div class="step-num">4</div><div>Lot: <b>${sig.lot}</b> kiriting</div></div>
+            <div class="mt5-step"><div class="step-num">5</div><div>Stop Loss: <b>${sig.sl}</b> kiriting</div></div>
+            <div class="mt5-step"><div class="step-num">6</div><div>Take Profit: <b>${sig.tp1}</b> kiriting</div></div>
+            <div class="mt5-step"><div class="step-num">7</div><div>"Buyurtma berish" bosing ✅</div></div>
+          </div>
+
+          <div class="action-btns">
+            <button class="btn-open" onclick="openTrade()">▶ MT5 OCHISH</button>
+            <button class="btn-skip" onclick="skipTrade()">✕ O'TKAZISH</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    document.getElementById('signalContainer').innerHTML = html;
+    showNotif('🎯 YANGI SIGNAL KELDI!', false);
+    if (settings.sound) playBeep();
+  }
+
+  function toggleTP(num, btn) {
+    btn.classList.toggle('on');
+    const row = document.getElementById('tp' + num + 'row');
+    row.classList.toggle('disabled');
+    settings['tp' + num] = btn.classList.contains('on');
+  }
+
+  // ==========================================
+  // TRADE ACTIONS
+  // ==========================================
+  function openTrade() {
+    if (!currentSignal) return;
+
+    // Show MT5 steps
+    const steps = document.getElementById('mt5Steps');
+    if (steps) steps.classList.add('show');
+
+    // Add to history
+    history.unshift({
+      pair: currentSignal.instrument,
+      direction: currentSignal.direction,
+      lot: currentSignal.lot,
+      entry: currentSignal.entry,
+      sl: currentSignal.sl,
+      risk: currentSignal.riskAmt,
+      time: new Date().toLocaleTimeString('uz'),
+      status: 'open'
+    });
+
+    stats.opened++;
+    updateStats();
+    renderHistory();
+
+    // Copy all to clipboard automatically
+    copyAll(currentSignal);
+
+    showNotif('📋 NUSXALANDI! MT5 oching', false);
+
+    // Try to open MT5 app
+    setTimeout(() => {
+      window.location.href = `metatrader5://`;
+    }, 800);
+  }
+
+  function copyVal(val, btn) {
+    navigator.clipboard.writeText(val).then(() => {
+      btn.textContent = '✓ OK';
+      btn.classList.add('copied');
+      setTimeout(() => {
+        btn.textContent = 'COPY';
+        btn.classList.remove('copied');
+      }, 1500);
+    }).catch(() => {
+      // Fallback
+      const el = document.createElement('textarea');
+      el.value = val;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+      btn.textContent = '✓ OK';
+      btn.classList.add('copied');
+      setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 1500);
+    });
+  }
+
+  function copyAll(sig) {
+    if (!sig) return;
+    const tps = [];
+    if (settings.tp1) tps.push(`TP1: ${sig.tp1}`);
+    if (settings.tp2) tps.push(`TP2: ${sig.tp2}`);
+    if (settings.tp3) tps.push(`TP3: ${sig.tp3}`);
+
+    const text = `=== MyTradeBot Signal ===
+Juftlik: ${sig.instrument}
+Yo'nalish: ${sig.direction}
+Lot: ${sig.lot}
+Entry: ${sig.entry}
+Stop Loss: ${sig.sl}
+${tps.join('\n')}
+Risk: $${sig.riskAmt.toFixed(0)} (${settings.risk}%)
+========================`;
+
+    navigator.clipboard.writeText(text).catch(() => {
+      const el = document.createElement('textarea');
+      el.value = text;
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    });
+  }
+
+  function skipTrade() {
+    if (!currentSignal) return;
+
+    history.unshift({
+      pair: currentSignal.instrument,
+      direction: currentSignal.direction,
+      lot: currentSignal.lot,
+      entry: currentSignal.entry,
+      time: new Date().toLocaleTimeString('uz'),
+      status: 'skip'
+    });
+
+    stats.skipped++;
+    updateStats();
+    renderHistory();
+    showNotif('⏭ O\'TKAZILDI', true);
+
+    document.getElementById('signalContainer').innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">📡</div>
+        <div class="empty-text">Signal kutilmoqda...</div>
+      </div>
+    `;
+    currentSignal = null;
+  }
+
+  // ==========================================
+  // DEMO SIGNAL
+  // ==========================================
+  function loadDemoSignal() {
+    const demoTexts = [
+      "📈•   4565-- 4563  BUY\n❌SL • 4562\n💰• balans 10/1 qismi risk",
+      "📈•   4642-- 4640  BUY\n❌SL • 4639",
+      "📉•   4580-- 4582  SELL\n❌SL • 4585"
+    ];
+    const text = demoTexts[Math.floor(Math.random() * demoTexts.length)];
+    const sig = parseSignal(text);
+    if (sig) {
+      sig.entry1 = sig.entry.split('.')[0];
+      sig.entry2 = (parseFloat(sig.entry) - 2).toFixed(1);
+      renderSignal(sig);
+    }
+  }
+
+  // ==========================================
+  // HISTORY
+  // ==========================================
+  function renderHistory() {
+    const container = document.getElementById('historyList');
+    if (history.length === 0) {
+      container.innerHTML = `<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-text">Hali savdo tarixi yo'q</div></div>`;
+      return;
+    }
+
+    container.innerHTML = history.map(h => `
+      <div class="history-item">
+        <div>
+          <div class="history-pair">${h.pair} <span style="font-size:11px; color:${h.direction === 'BUY' ? 'var(--green)' : 'var(--red)'}">${h.direction}</span></div>
+          <div class="history-time">${h.time} · ${h.lot} lot · Entry: ${h.entry}</div>
+        </div>
+        <div class="history-result ${h.status}">
+          ${h.status === 'open' ? '▶ OCHIQ' : '✕ O\'TKAZILDI'}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ==========================================
+  // UTILS
+  // ==========================================
+  function showNotif(msg, red) {
+    const el = document.getElementById('notif');
+    el.textContent = msg;
+    el.className = 'notif show' + (red ? ' red' : '');
+    setTimeout(() => el.className = 'notif', 2600);
+  }
+
+  function playBeep() {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.setValueAtTime(0.3, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.5);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.5);
+    } catch(e) {}
+  }
+
+  function switchPage(name, el) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('page-' + name).classList.add('active');
+    el.classList.add('active');
+    if (name === 'history') renderHistory();
+  }
+
+  function toggleSetting(btn) {
+    btn.classList.toggle('on');
+    saveSettings();
+  }
+
+  function saveSettings() {
+    settings.balance = parseFloat(document.getElementById('set-balance').value) || 50000;
+    settings.risk = parseFloat(document.getElementById('set-risk').value) || 1;
+    settings.broker = document.getElementById('set-broker').value || 'FTMO';
+    settings.channelId = document.getElementById('set-channel').value;
+    settings.tp1 = document.getElementById('tog-tp1').classList.contains('on');
+    settings.tp2 = document.getElementById('tog-tp2').classList.contains('on');
+    settings.tp3 = document.getElementById('tog-tp3').classList.contains('on');
+    settings.auto = document.getElementById('tog-auto').classList.contains('on');
+    settings.sound = document.getElementById('tog-sound').classList.contains('on');
+    showNotif('💾 SAQLANDI', false);
+  }
+
+  function updateStats() {
+    document.getElementById('stat-total').textContent = stats.total;
+    document.getElementById('stat-opened').textContent = stats.opened;
+    document.getElementById('stat-skipped').textContent = stats.skipped;
+  }
+
+  // ==========================================
+  // TELEGRAM BOT POLLING — SHAXSIY XABARLAR
+  // ==========================================
+  const BOT_TOKEN = '8699612451:AAGTpHSxPBZS5PKGFycsldWpjs0Q_-3QtRg';
+  const MY_CHAT_ID = '7690537464';
+  let lastUpdateId = 0;
+  let polling = false;
+
+  async function pollTelegram() {
+    if (polling) return;
+    polling = true;
+
+    try {
+      const url = `https://api.telegram.org/bot${BOT_TOKEN}/getUpdates?offset=${lastUpdateId + 1}&timeout=10&allowed_updates=["message"]`;
+      const res = await fetch(url);
+      const data = await res.json();
+
+      if (data.ok && data.result.length > 0) {
+        for (const update of data.result) {
+          lastUpdateId = update.update_id;
+
+          const msg = update.message;
+          if (!msg) continue;
+
+          // Faqat mening xabarlarim
+          if (msg.chat.id.toString() !== MY_CHAT_ID) continue;
+
+          const text = msg.text || '';
+
+          // Signal tekshirish
+          if ((text.includes('BUY') || text.includes('SELL')) && text.includes('SL')) {
+            const sig = parseSignal(text);
+            if (sig) {
+              sig.entry1 = text.match(/(\d{4,5}(?:\.\d+)?)/)?.[0] || sig.entry;
+              sig.entry2 = text.match(/(\d{4,5}(?:\.\d+)?)/g)?.[1] || sig.entry;
+              renderSignal(sig);
+
+              if (settings.auto) {
+                setTimeout(openTrade, 1000);
+              }
+            }
+          }
+        }
+      }
+
+      document.getElementById('liveDot').className = 'live-dot';
+      document.getElementById('liveText').textContent = 'JONLI';
+    } catch(e) {
+      document.getElementById('liveDot').className = 'live-dot offline';
+      document.getElementById('liveText').textContent = 'UZILDI';
+    }
+
+    polling = false;
+    setTimeout(pollTelegram, 3000);
+  }
+
+  // Start polling
+  pollTelegram();
+</script>
+</body>
+</html>
